@@ -9,7 +9,13 @@ import {
   Moon,
 } from 'lucide-react';
 import { DEFAULT_KIT_ITEMS, FIRST_AID_GUIDES, QUIZ_QUESTIONS } from './data';
-import type { EmergencyContact, FirstAidGuide, KitItem, QuizProgress, TabId } from './types';
+import type {
+  EmergencyContact,
+  FirstAidGuide,
+  KitItem,
+  TabId,
+  UserProfileData,
+} from './types';
 import { Dashboard } from './components/Dashboard';
 import { GuidesView } from './components/GuidesView';
 import { QuizView } from './components/QuizView';
@@ -24,6 +30,28 @@ function loadJson<T>(key: string, fallback: T): T {
   }
 }
 
+function createEmptyProfile(): UserProfileData {
+  return {
+    completedGuideIds: [],
+    checkedKitIds: [],
+    customKitItems: [],
+    bookmarkedIds: [],
+    contacts: [],
+    quizProgress: {
+      bestScore: 0,
+      totalAttempts: 0,
+      lastScore: 0,
+      lastTotal: QUIZ_QUESTIONS.length,
+    },
+  };
+}
+
+function loadProfiles(): Record<string, UserProfileData> {
+  const saved = loadJson<Record<string, UserProfileData> | null>('aidquiz_profiles', null);
+  if (saved && Object.keys(saved).length > 0) return saved;
+  return { Guest: createEmptyProfile() };
+}
+
 export function App() {
   // No login required — opens directly to the Dashboard.
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
@@ -31,31 +59,24 @@ export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
     loadJson<'light' | 'dark'>('aidquiz_theme', 'light'),
   );
-  const [customKitItems, setCustomKitItems] = useState<KitItem[]>(() =>
-    loadJson<KitItem[]>('aidquiz_kit_custom', []),
-  );
-  const [checkedKitIds, setCheckedKitIds] = useState<string[]>(() =>
-    loadJson<string[]>('aidquiz_kit_checked', ['kit-1', 'kit-2', 'kit-5']),
-  );
-  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() =>
-    loadJson<string[]>('aidquiz_bookmarks', []),
-  );
-  const [completedGuideIds, setCompletedGuideIds] = useState<string[]>(() =>
-    loadJson<string[]>('aidquiz_guides_completed', []),
-  );
-  const [contacts, setContacts] = useState<EmergencyContact[]>(() =>
-    loadJson<EmergencyContact[]>('aidquiz_contacts', []),
-  );
-  const [quizProgress, setQuizProgress] = useState<QuizProgress>(() =>
-    loadJson<QuizProgress>('aidquiz_quiz_progress', {
-      bestScore: 0,
-      totalAttempts: 0,
-      lastScore: 0,
-      lastTotal: QUIZ_QUESTIONS.length,
-    }),
-  );
+  const [profiles, setProfiles] = useState<Record<string, UserProfileData>>(loadProfiles);
+  const [username, setUsername] = useState<string>(() => {
+    const saved = loadJson<string>('aidquiz_active_user', 'Guest').trim();
+    return saved || 'Guest';
+  });
+
+  const activeProfile = profiles[username] ?? createEmptyProfile();
+  const {
+    completedGuideIds,
+    checkedKitIds,
+    customKitItems,
+    bookmarkedIds,
+    contacts,
+    quizProgress,
+  } = activeProfile;
 
   const allKitItems = [...DEFAULT_KIT_ITEMS, ...customKitItems];
+  const savedUsernames = Object.keys(profiles);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -63,32 +84,33 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem('aidquiz_kit_custom', JSON.stringify(customKitItems));
-  }, [customKitItems]);
+    localStorage.setItem('aidquiz_profiles', JSON.stringify(profiles));
+  }, [profiles]);
 
   useEffect(() => {
-    localStorage.setItem('aidquiz_kit_checked', JSON.stringify(checkedKitIds));
-  }, [checkedKitIds]);
-
-  useEffect(() => {
-    localStorage.setItem('aidquiz_bookmarks', JSON.stringify(bookmarkedIds));
-  }, [bookmarkedIds]);
-
-  useEffect(() => {
-    localStorage.setItem('aidquiz_guides_completed', JSON.stringify(completedGuideIds));
-  }, [completedGuideIds]);
-
-  useEffect(() => {
-    localStorage.setItem('aidquiz_contacts', JSON.stringify(contacts));
-  }, [contacts]);
-
-  useEffect(() => {
-    localStorage.setItem('aidquiz_quiz_progress', JSON.stringify(quizProgress));
-  }, [quizProgress]);
+    localStorage.setItem('aidquiz_active_user', JSON.stringify(username));
+  }, [username]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeTab, selectedGuide]);
+
+  const updateActiveProfile = (updater: (profile: UserProfileData) => UserProfileData) => {
+    setProfiles((prev) => {
+      const current = prev[username] ?? createEmptyProfile();
+      return {
+        ...prev,
+        [username]: updater(current),
+      };
+    });
+  };
+
+  const handleSelectUsername = (rawName: string) => {
+    const clean = rawName.trim();
+    if (!clean) return;
+    setProfiles((prev) => (prev[clean] ? prev : { ...prev, [clean]: createEmptyProfile() }));
+    setUsername(clean);
+  };
 
   const handleOpenGuide = (guide: FirstAidGuide) => {
     setSelectedGuide(guide);
@@ -96,25 +118,35 @@ export function App() {
   };
 
   const handleToggleBookmark = (id: string) => {
-    setBookmarkedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    updateActiveProfile((p) => ({
+      ...p,
+      bookmarkedIds: p.bookmarkedIds.includes(id)
+        ? p.bookmarkedIds.filter((x) => x !== id)
+        : [...p.bookmarkedIds, id],
+    }));
   };
 
   const handleToggleGuideCompleted = (id: string, forceValue?: boolean) => {
-    setCompletedGuideIds((prev) => {
-      const exists = prev.includes(id);
+    updateActiveProfile((p) => {
+      const exists = p.completedGuideIds.includes(id);
       const shouldAdd = forceValue !== undefined ? forceValue : !exists;
-      if (shouldAdd && !exists) return [...prev, id];
-      if (!shouldAdd && exists) return prev.filter((x) => x !== id);
-      return prev;
+      if (shouldAdd && !exists) {
+        return { ...p, completedGuideIds: [...p.completedGuideIds, id] };
+      }
+      if (!shouldAdd && exists) {
+        return { ...p, completedGuideIds: p.completedGuideIds.filter((x) => x !== id) };
+      }
+      return p;
     });
   };
 
   const handleToggleKitItem = (id: string) => {
-    setCheckedKitIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    updateActiveProfile((p) => ({
+      ...p,
+      checkedKitIds: p.checkedKitIds.includes(id)
+        ? p.checkedKitIds.filter((x) => x !== id)
+        : [...p.checkedKitIds, id],
+    }));
   };
 
   const handleAddKitItem = (name: string, note: string) => {
@@ -124,28 +156,37 @@ export function App() {
       category: 'Essentials',
       note,
     };
-    setCustomKitItems((prev) => [...prev, newItem]);
+    updateActiveProfile((p) => ({ ...p, customKitItems: [...p.customKitItems, newItem] }));
   };
 
   const handleResetKitItems = () => {
-    setCheckedKitIds([]);
+    updateActiveProfile((p) => ({ ...p, checkedKitIds: [] }));
   };
 
   const handleAddContact = (contact: Omit<EmergencyContact, 'id'>) => {
-    setContacts((prev) => [...prev, { ...contact, id: `c-${Date.now()}` }]);
+    updateActiveProfile((p) => ({
+      ...p,
+      contacts: [...p.contacts, { ...contact, id: `c-${Date.now()}` }],
+    }));
   };
 
   const handleRemoveContact = (id: string) => {
-    setContacts((prev) => prev.filter((c) => c.id !== id));
+    updateActiveProfile((p) => ({
+      ...p,
+      contacts: p.contacts.filter((c) => c.id !== id),
+    }));
   };
 
   const handleQuizComplete = (score: number, total: number) => {
     const percent = Math.round((score / total) * 100);
-    setQuizProgress((prev) => ({
-      bestScore: Math.max(prev.bestScore, percent),
-      totalAttempts: prev.totalAttempts + 1,
-      lastScore: score,
-      lastTotal: total,
+    updateActiveProfile((p) => ({
+      ...p,
+      quizProgress: {
+        bestScore: Math.max(p.quizProgress.bestScore, percent),
+        totalAttempts: p.quizProgress.totalAttempts + 1,
+        lastScore: score,
+        lastTotal: total,
+      },
     }));
   };
 
@@ -208,6 +249,9 @@ export function App() {
       <main className="content page-enter" key={`${activeTab}-${selectedGuide?.id ?? 'list'}`}>
         {activeTab === 'dashboard' && (
           <Dashboard
+            username={username}
+            savedUsernames={savedUsernames}
+            onSelectUsername={handleSelectUsername}
             guides={FIRST_AID_GUIDES}
             completedGuideIds={completedGuideIds}
             checkedCount={checkedKitIds.length}

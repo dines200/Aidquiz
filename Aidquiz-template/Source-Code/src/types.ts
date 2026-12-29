@@ -50,3 +50,12 @@ export interface QuizProgress {
   lastScore: number;
   lastTotal: number;
 }
+
+export interface UserProfileData {
+  completedGuideIds: string[];
+  checkedKitIds: string[];
+  customKitItems: KitItem[];
+  bookmarkedIds: string[];
+  contacts: EmergencyContact[];
+  quizProgress: QuizProgress;
+}

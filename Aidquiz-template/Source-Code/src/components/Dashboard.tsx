@@ -10,6 +10,7 @@ import {
   BookOpen,
   BriefcaseMedical,
   TrendingUp,
+  UserRound,
 } from 'lucide-react';
 import type { FirstAidGuide, QuizProgress, TabId } from '../types';
 import { GuideIcon } from './GuideIcon';
@@ -38,6 +39,9 @@ const EMERGENCY_READING_GUIDANCE = [
 ];
 
 interface Props {
+  username: string;
+  savedUsernames: string[];
+  onSelectUsername: (name: string) => void;
   guides: FirstAidGuide[];
   completedGuideIds: string[];
   checkedCount: number;
@@ -55,6 +59,9 @@ function getLearningLevel(overall: number): string {
 }
 
 export function Dashboard({
+  username,
+  savedUsernames,
+  onSelectUsername,
   guides,
   completedGuideIds,
   checkedCount,
@@ -64,12 +71,22 @@ export function Dashboard({
   onNavigate,
 }: Props) {
   const [expandedGuideId, setExpandedGuideId] = useState<string>(guides[0]?.id ?? '');
+  const [showUserPicker, setShowUserPicker] = useState(false);
+  const [nameInput, setNameInput] = useState('');
   const quickGuides = guides.slice(0, 6);
   const kitPercent = totalKitCount > 0 ? Math.round((checkedCount / totalKitCount) * 100) : 0;
   const guidesPercent = guides.length > 0 ? Math.round((completedGuideIds.length / guides.length) * 100) : 0;
   const quizPercent = quizProgress.totalAttempts > 0 ? quizProgress.bestScore : 0;
   const overallProgress = Math.round((guidesPercent + kitPercent + quizPercent) / 3);
   const levelLabel = getLearningLevel(overallProgress);
+
+  const handleSaveName = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nameInput.trim()) return;
+    onSelectUsername(nameInput.trim());
+    setNameInput('');
+    setShowUserPicker(false);
+  };
 
   return (
     <>
@@ -238,6 +255,65 @@ export function Dashboard({
           </h2>
           <span className="badge low">{levelLabel}</span>
         </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            padding: '8px 10px',
+            background: 'var(--surface-muted)',
+            borderRadius: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13 }}>
+            <UserRound size={16} color="var(--teal)" />
+            <span>
+              Learner: <strong>{username}</strong>
+            </span>
+          </div>
+          <button className="pill-btn" onClick={() => setShowUserPicker((v) => !v)}>
+            {showUserPicker ? 'Close' : 'Switch User'}
+          </button>
+        </div>
+
+        {showUserPicker && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <form onSubmit={handleSaveName} style={{ display: 'flex', gap: 6 }}>
+              <input
+                className="text-input"
+                placeholder="Enter username (no password)"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <button
+                type="submit"
+                className="pill-btn active"
+                style={{ padding: '8px 14px', borderRadius: 10 }}
+              >
+                Use
+              </button>
+            </form>
+            {savedUsernames.length > 0 && (
+              <div className="chip-row">
+                {savedUsernames.map((u) => (
+                  <button
+                    key={u}
+                    className={`chip ${u === username ? 'active' : ''}`}
+                    onClick={() => {
+                      onSelectUsername(u);
+                      setShowUserPicker(false);
+                    }}
+                  >
+                    {u}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
