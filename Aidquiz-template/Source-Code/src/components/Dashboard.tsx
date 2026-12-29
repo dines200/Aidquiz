@@ -1,13 +1,39 @@
+import { useState } from 'react';
 import {
   PhoneCall,
   ChevronRight,
+  ChevronDown,
   ShieldCheck,
   Brain,
   CheckCircle2,
   AlertTriangle,
+  BookOpen,
 } from 'lucide-react';
 import type { FirstAidGuide, QuizProgress, TabId } from '../types';
 import { GuideIcon } from './GuideIcon';
+
+const EMERGENCY_READING_GUIDANCE = [
+  {
+    title: '1. Pause & Check Scene Safety',
+    detail: 'Look around for traffic, fire, electricity, or falling hazards before approaching. Do not become a second victim.',
+  },
+  {
+    title: '2. Stay Calm & Assess the Person',
+    detail: 'Speak clearly and check if the person is responsive and breathing normally. Look for severe bleeding or danger signs.',
+  },
+  {
+    title: '3. Call Emergency Services Early',
+    detail: 'Dial 112 (or your local emergency number). Put the phone on speaker and share your exact location and what happened.',
+  },
+  {
+    title: '4. Give Immediate Basic Care',
+    detail: 'Start the matching guide below (CPR, bleeding control, choking, or cooling burns) while waiting for responders.',
+  },
+  {
+    title: '5. Reassure & Monitor Continuously',
+    detail: 'Keep the person warm and still. Watch their breathing and alertness until professional help takes over.',
+  },
+];
 
 interface Props {
   guides: FirstAidGuide[];
@@ -26,6 +52,7 @@ export function Dashboard({
   onOpenGuide,
   onNavigate,
 }: Props) {
+  const [expandedGuideId, setExpandedGuideId] = useState<string>(guides[0]?.id ?? '');
   const quickGuides = guides.slice(0, 6);
   const kitPercent = totalKitCount > 0 ? Math.round((checkedCount / totalKitCount) * 100) : 0;
 
@@ -62,6 +89,85 @@ export function Dashboard({
               <span>{guide.shortLabel}</span>
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="card" aria-label="Reading guidance during emergencies">
+        <div className="section-head" style={{ marginBottom: 10 }}>
+          <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <BookOpen size={17} color="var(--red)" />
+            Emergency Reading Guidance
+          </h2>
+          <span className="badge high">Read First</span>
+        </div>
+        <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45, marginBottom: 12 }}>
+          Follow these 5 calm steps in any emergency while you read or apply a specific first-aid guide.
+        </p>
+        <div className="guidance-list">
+          {EMERGENCY_READING_GUIDANCE.map((item) => (
+            <div key={item.title} className="guidance-item">
+              <h4>{item.title}</h4>
+              <p>{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="section-head">
+          <h2 className="section-title">Quick-Read Emergency Guides</h2>
+          <button className="link-btn" onClick={() => onNavigate('guides')}>
+            Full library <ChevronRight size={14} />
+          </button>
+        </div>
+        <div className="guide-list">
+          {guides.slice(0, 4).map((guide) => {
+            const isOpen = expandedGuideId === guide.id;
+            return (
+              <div key={guide.id} className="accordion-card">
+                <button
+                  className="accordion-trigger"
+                  onClick={() => setExpandedGuideId(isOpen ? '' : guide.id)}
+                  aria-expanded={isOpen}
+                >
+                  <div className={`quick-icon ${guide.severity}`} style={{ width: 36, height: 36 }}>
+                    <GuideIcon name={guide.icon} size={18} />
+                  </div>
+                  <div className="guide-row-body">
+                    <div className="guide-row-title">{guide.title}</div>
+                    <p className="guide-row-desc">{guide.summary}</p>
+                  </div>
+                  <ChevronDown
+                    size={18}
+                    color="var(--text-muted)"
+                    style={{
+                      transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.18s ease',
+                      flexShrink: 0,
+                    }}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="accordion-body">
+                    <ol className="guidance-steps">
+                      {guide.steps.slice(0, 3).map((step) => (
+                        <li key={step.title}>
+                          <strong>{step.title}:</strong> {step.detail}
+                        </li>
+                      ))}
+                    </ol>
+                    <button
+                      className="link-btn"
+                      onClick={() => onOpenGuide(guide)}
+                      style={{ marginTop: 8 }}
+                    >
+                      Read full guide &amp; Do / Don&apos;t <ChevronRight size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 

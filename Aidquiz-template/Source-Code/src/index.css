@@ -549,6 +549,70 @@ input {
   line-height: 1.4;
 }
 
+/* Dashboard Emergency Reading Guidance */
+.guidance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guidance-item {
+  border-left: 3px solid var(--red);
+  padding: 2px 0 2px 10px;
+}
+
+.guidance-item h4 {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.guidance-item p {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.accordion-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.accordion-trigger {
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 12px 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.accordion-body {
+  border-top: 1px solid var(--border);
+  padding: 12px 13px;
+  background: var(--surface-muted);
+}
+
+.guidance-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.guidance-steps strong {
+  color: var(--text);
+}
+
 /* Quiz */
 .quiz-option {
   width: 100%;
