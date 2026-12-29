@@ -20,6 +20,7 @@ export function QuizView({ questions, progress, onComplete }: Props) {
   const [topic, setTopic] = useState<'All' | GuideCategory>('All');
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
 
@@ -34,6 +35,7 @@ export function QuizView({ questions, progress, onComplete }: Props) {
     setTopic(nextTopic);
     setIndex(0);
     setSelected(null);
+    setAnswers({});
     setScore(0);
     setFinished(false);
   };
@@ -41,6 +43,7 @@ export function QuizView({ questions, progress, onComplete }: Props) {
   const handleSelect = (optionIndex: number) => {
     if (selected !== null) return;
     setSelected(optionIndex);
+    setAnswers((prev) => ({ ...prev, [index]: optionIndex }));
     if (optionIndex === current.correctIndex) {
       setScore((prev) => prev + 1);
     }
@@ -59,6 +62,7 @@ export function QuizView({ questions, progress, onComplete }: Props) {
   const handleRestart = () => {
     setIndex(0);
     setSelected(null);
+    setAnswers({});
     setScore(0);
     setFinished(false);
   };
@@ -106,6 +110,74 @@ export function QuizView({ questions, progress, onComplete }: Props) {
             <RotateCcw size={16} /> Retake {topic === 'All' ? 'Quiz' : `${topic} Quiz`}
           </button>
         </div>
+
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="section-head" style={{ marginBottom: 0 }}>
+            <h3 className="section-title">Answer Review ({activeQuestions.length})</h3>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--teal)' }}>
+              {score} correct
+            </span>
+          </div>
+
+          {activeQuestions.map((q, qIndex) => {
+            const userIndex = answers[qIndex];
+            const isCorrect = userIndex === q.correctIndex;
+            const userOption = userIndex !== undefined ? q.options[userIndex] : 'No answer';
+            const correctOption = q.options[q.correctIndex];
+
+            return (
+              <div
+                key={q.id}
+                className="card"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  borderColor: isCorrect ? 'var(--teal-border)' : 'var(--red-border)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>
+                    Question {qIndex + 1} · {q.category}
+                  </span>
+                  <span
+                    className={`badge ${isCorrect ? 'low' : 'high'}`}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                  >
+                    {isCorrect ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
+                    {isCorrect ? 'Correct' : 'Wrong'}
+                  </span>
+                </div>
+
+                <p style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.4 }}>{q.question}</p>
+
+                <div style={{ fontSize: 12, lineHeight: 1.45 }}>
+                  <div style={{ color: isCorrect ? 'var(--teal)' : 'var(--red)' }}>
+                    <strong>Your answer:</strong> {userOption}
+                  </div>
+                  {!isCorrect && (
+                    <div style={{ color: 'var(--teal)', marginTop: 2 }}>
+                      <strong>Correct answer:</strong> {correctOption}
+                    </div>
+                  )}
+                </div>
+
+                <p
+                  style={{
+                    fontSize: 12,
+                    color: 'var(--text-muted)',
+                    background: 'var(--surface-muted)',
+                    borderRadius: 10,
+                    padding: '8px 10px',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  {q.explanation}
+                </p>
+              </div>
+            );
+          })}
+        </section>
       </>
     );
   }
