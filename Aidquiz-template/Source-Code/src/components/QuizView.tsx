@@ -1,6 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Award, RotateCcw, CheckCircle2, XCircle } from 'lucide-react';
-import type { QuizProgress, QuizQuestion } from '../types';
+import type { GuideCategory, QuizProgress, QuizQuestion } from '../types';
+
+const QUIZ_TOPICS: Array<'All' | GuideCategory> = [
+  'All',
+  'Critical',
+  'Injury',
+  'Medical',
+  'Preparedness',
+];
 
 interface Props {
   questions: QuizQuestion[];
@@ -9,12 +17,26 @@ interface Props {
 }
 
 export function QuizView({ questions, progress, onComplete }: Props) {
+  const [topic, setTopic] = useState<'All' | GuideCategory>('All');
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
 
-  const current = questions[index];
+  const activeQuestions = useMemo(
+    () => (topic === 'All' ? questions : questions.filter((q) => q.category === topic)),
+    [questions, topic],
+  );
+
+  const current = activeQuestions[index];
+
+  const handleTopicChange = (nextTopic: 'All' | GuideCategory) => {
+    setTopic(nextTopic);
+    setIndex(0);
+    setSelected(null);
+    setScore(0);
+    setFinished(false);
+  };
 
   const handleSelect = (optionIndex: number) => {
     if (selected !== null) return;
@@ -25,9 +47,9 @@ export function QuizView({ questions, progress, onComplete }: Props) {
   };
 
   const handleNext = () => {
-    if (index + 1 >= questions.length) {
+    if (index + 1 >= activeQuestions.length) {
       setFinished(true);
-      onComplete(score, questions.length);
+      onComplete(score, activeQuestions.length);
     } else {
       setIndex((prev) => prev + 1);
       setSelected(null);
@@ -42,47 +64,81 @@ export function QuizView({ questions, progress, onComplete }: Props) {
   };
 
   if (finished) {
-    const percent = Math.round((score / questions.length) * 100);
+    const percent = Math.round((score / activeQuestions.length) * 100);
     return (
-      <div className="card" style={{ textAlign: 'center', padding: 24, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
-        <div className="quick-icon low" style={{ width: 64, height: 64, borderRadius: 20 }}>
-          <Award size={34} />
+      <>
+        <div className="chip-row">
+          {QUIZ_TOPICS.map((t) => {
+            const count = t === 'All' ? questions.length : questions.filter((q) => q.category === t).length;
+            return (
+              <button
+                key={t}
+                className={`chip ${topic === t ? 'active' : ''}`}
+                onClick={() => handleTopicChange(t)}
+              >
+                {t} ({count})
+              </button>
+            );
+          })}
         </div>
-        <div>
-          <h2 style={{ fontSize: 22, fontWeight: 800 }}>Quiz Complete!</h2>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
-            You scored <strong>{score}</strong> out of <strong>{questions.length}</strong> ({percent}%)
-          </p>
-        </div>
-        <div style={{ width: '100%' }}>
-          <div className="progress-track" style={{ height: 10 }}>
-            <div className="progress-fill" style={{ width: `${percent}%` }} />
+
+        <div className="card" style={{ textAlign: 'center', padding: 24, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+          <div className="quick-icon low" style={{ width: 64, height: 64, borderRadius: 20 }}>
+            <Award size={34} />
           </div>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
-            Best score saved: <strong>{Math.max(progress.bestScore, percent)}%</strong>
-          </p>
+          <div>
+            <h2 style={{ fontSize: 22, fontWeight: 800 }}>
+              {topic === 'All' ? 'Quiz Complete!' : `${topic} Quiz Complete!`}
+            </h2>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+              You scored <strong>{score}</strong> out of <strong>{activeQuestions.length}</strong> ({percent}%)
+            </p>
+          </div>
+          <div style={{ width: '100%' }}>
+            <div className="progress-track" style={{ height: 10 }}>
+              <div className="progress-fill" style={{ width: `${percent}%` }} />
+            </div>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
+              Best score saved: <strong>{Math.max(progress.bestScore, percent)}%</strong>
+            </p>
+          </div>
+          <button className="primary-btn teal" onClick={handleRestart} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <RotateCcw size={16} /> Retake {topic === 'All' ? 'Quiz' : `${topic} Quiz`}
+          </button>
         </div>
-        <button className="primary-btn teal" onClick={handleRestart} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <RotateCcw size={16} /> Retake Quiz
-        </button>
-      </div>
+      </>
     );
   }
 
-  const percentDone = Math.round(((index + (selected !== null ? 1 : 0)) / questions.length) * 100);
+  const percentDone = Math.round(((index + (selected !== null ? 1 : 0)) / activeQuestions.length) * 100);
 
   return (
     <>
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <h2 style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em' }}>First-Aid Quiz</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em' }}>First-Aid Quizzes</h2>
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>
-            Question {index + 1} / {questions.length}
+            Question {index + 1} / {activeQuestions.length}
           </span>
         </div>
         <div className="progress-track" style={{ marginTop: 10 }}>
           <div className="progress-fill" style={{ width: `${percentDone}%` }} />
         </div>
+      </div>
+
+      <div className="chip-row">
+        {QUIZ_TOPICS.map((t) => {
+          const count = t === 'All' ? questions.length : questions.filter((q) => q.category === t).length;
+          return (
+            <button
+              key={t}
+              className={`chip ${topic === t ? 'active' : ''}`}
+              onClick={() => handleTopicChange(t)}
+            >
+              {t} ({count})
+            </button>
+          );
+        })}
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -133,13 +189,13 @@ export function QuizView({ questions, progress, onComplete }: Props) {
 
         {selected !== null && (
           <button className="primary-btn" onClick={handleNext}>
-            {index + 1 >= questions.length ? 'View Results' : 'Next Question'}
+            {index + 1 >= activeQuestions.length ? 'View Results' : 'Next Question'}
           </button>
         )}
       </div>
 
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-        <span style={{ color: 'var(--text-muted)' }}>Current score</span>
+        <span style={{ color: 'var(--text-muted)' }}>Current score ({topic})</span>
         <strong>
           {score} / {index + (selected !== null ? 1 : 0)}
         </strong>

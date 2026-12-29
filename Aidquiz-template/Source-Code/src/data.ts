@@ -199,8 +199,9 @@ export const FIRST_AID_GUIDES: FirstAidGuide[] = [
 ];
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
+  // Critical (5 questions)
   {
-    id: 'q1',
+    id: 'crit-1',
     category: 'Critical',
     question: 'What is the recommended chest compression rate for adult CPR?',
     options: ['60–80 per minute', '100–120 per minute', '140–160 per minute', '40–50 per minute'],
@@ -208,15 +209,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation: 'Push hard and fast at 100–120 compressions per minute, allowing full chest recoil between pushes.',
   },
   {
-    id: 'q2',
-    category: 'Injury',
-    question: 'How long should you cool a thermal burn under cool running water?',
-    options: ['2 minutes', '5 minutes', '10 minutes', '20 minutes'],
-    correctIndex: 3,
-    explanation: 'Cooling a burn gently with cool running water for 20 minutes helps stop ongoing tissue damage and relieves pain.',
-  },
-  {
-    id: 'q3',
+    id: 'crit-2',
     category: 'Critical',
     question: 'If blood soaks through the first bandage on a severe wound, what should you do?',
     options: [
@@ -229,15 +222,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation: 'Removing the first dressing can disturb forming clots. Always add fresh layers on top and keep firm pressure.',
   },
   {
-    id: 'q4',
-    category: 'Injury',
-    question: 'Which item should you NEVER apply to a fresh burn?',
-    options: ['Cool running water', 'Clean cling film', 'Butter or toothpaste', 'Sterile non-stick dressing'],
-    correctIndex: 2,
-    explanation: 'Butter, oil, ice, and toothpaste trap heat and increase infection risk.',
-  },
-  {
-    id: 'q5',
+    id: 'crit-3',
     category: 'Critical',
     question: 'For a conscious choking adult who cannot speak or cough, what is the first sequence?',
     options: [
@@ -250,7 +235,87 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation: 'Alternate 5 firm back blows between the shoulder blades with 5 abdominal thrusts until the airway clears.',
   },
   {
-    id: 'q6',
+    id: 'crit-4',
+    category: 'Critical',
+    question: 'How deep should chest compressions be for an adult during CPR?',
+    options: ['1–2 cm', '3–4 cm', '5–6 cm', '8–10 cm'],
+    correctIndex: 2,
+    explanation: 'Compress straight down 5–6 cm (about 2 inches) on the center of the chest and let the chest fully rise.',
+  },
+  {
+    id: 'crit-5',
+    category: 'Critical',
+    question: 'What should you do if an object is deeply embedded in a bleeding wound?',
+    options: [
+      'Pull it out quickly',
+      'Push it in to plug the bleeding',
+      'Leave it in place and pad firmly around it',
+      'Rinse it vigorously with cold water',
+    ],
+    correctIndex: 2,
+    explanation: 'Removing an embedded object can trigger severe internal bleeding. Stabilize and pad around it instead.',
+  },
+
+  // Injury (5 questions)
+  {
+    id: 'inj-1',
+    category: 'Injury',
+    question: 'How long should you cool a thermal burn under cool running water?',
+    options: ['2 minutes', '5 minutes', '10 minutes', '20 minutes'],
+    correctIndex: 3,
+    explanation: 'Cooling a burn gently with cool running water for 20 minutes helps stop ongoing tissue damage and relieves pain.',
+  },
+  {
+    id: 'inj-2',
+    category: 'Injury',
+    question: 'Which item should you NEVER apply to a fresh burn?',
+    options: ['Cool running water', 'Clean cling film', 'Butter or toothpaste', 'Sterile non-stick dressing'],
+    correctIndex: 2,
+    explanation: 'Butter, oil, ice, and toothpaste trap heat and increase infection risk.',
+  },
+  {
+    id: 'inj-3',
+    category: 'Injury',
+    question: 'What is the safest immediate step for a suspected broken bone?',
+    options: [
+      'Try to straighten the limb',
+      'Keep it still and supported as found',
+      'Massage the area firmly',
+      'Apply heat immediately',
+    ],
+    correctIndex: 1,
+    explanation: 'Immobilize and support the injured area in the position found to avoid worsening tissue or nerve injury.',
+  },
+  {
+    id: 'inj-4',
+    category: 'Injury',
+    question: 'How should you apply a cold pack to a sprain or swelling?',
+    options: [
+      'Directly on bare skin for 1 hour',
+      'Wrapped in a cloth for 15–20 minutes',
+      'Inside a hot towel',
+      'Only after applying oil',
+    ],
+    correctIndex: 1,
+    explanation: 'Wrapping the cold pack protects the skin from frostbite while safely reducing swelling and pain.',
+  },
+  {
+    id: 'inj-5',
+    category: 'Injury',
+    question: 'Why should you cover a cooled burn loosely with clean cling film or non-stick gauze?',
+    options: [
+      'To keep it tightly squeezed',
+      'To protect it from infection without sticking to the skin',
+      'To trap heat inside',
+      'To pop blisters faster',
+    ],
+    correctIndex: 1,
+    explanation: 'A loose, non-stick covering shields damaged skin from bacteria and reduces pain from air movement.',
+  },
+
+  // Medical (5 questions)
+  {
+    id: 'med-1',
     category: 'Medical',
     question: 'What should you do if someone shows signs of shock (pale, clammy skin, fast pulse)?',
     options: [
@@ -263,7 +328,61 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation: 'Keep a person in shock lying down, warm, and calm—never give food or drink.',
   },
   {
-    id: 'q7',
+    id: 'med-2',
+    category: 'Medical',
+    question: 'Which symptom suggests dangerous heatstroke rather than mild heat exhaustion?',
+    options: [
+      'Light sweating after a short walk',
+      'Mild thirst in the shade',
+      'Confusion, fainting, or hot dry skin',
+      'Warm hands on a sunny day',
+    ],
+    correctIndex: 2,
+    explanation: 'Confusion, slurred speech, fainting, or hot dry skin are medical emergencies—call for help and cool immediately.',
+  },
+  {
+    id: 'med-3',
+    category: 'Medical',
+    question: 'Where are the best spots to apply cool wet cloths to lower body temperature quickly?',
+    options: [
+      'Shoes and hat only',
+      'Neck, armpits, and wrists',
+      'Only the fingertips',
+      'Behind the ears only',
+    ],
+    correctIndex: 1,
+    explanation: 'Large blood vessels sit close to the skin at the neck, armpits, and wrists, helping cool the body faster.',
+  },
+  {
+    id: 'med-4',
+    category: 'Medical',
+    question: 'When is it safe to give small sips of water to someone overheating?',
+    options: [
+      'When they are unconscious',
+      'When they are actively vomiting',
+      'Only when they are fully awake and alert',
+      'Always, even if confused',
+    ],
+    correctIndex: 2,
+    explanation: 'Never force fluids into someone who is drowsy, confused, or vomiting because they can choke.',
+  },
+  {
+    id: 'med-5',
+    category: 'Medical',
+    question: 'Why should you avoid giving food or drink to a person in shock?',
+    options: [
+      'It makes them sleep too deeply',
+      'They may vomit or need emergency surgery',
+      'Water increases external bleeding',
+      'It slows down their heartbeat immediately',
+    ],
+    correctIndex: 1,
+    explanation: 'People in shock often vomit and may require urgent surgical care where an empty stomach is safer.',
+  },
+
+  // Preparedness (5 questions)
+  {
+    id: 'prep-1',
     category: 'Preparedness',
     question: 'How often should you check your first-aid kit for expired items?',
     options: ['Every 6 months', 'Every 5 years', 'Only after using it', 'Never'],
@@ -271,17 +390,51 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation: 'Checking your kit twice a year ensures sterile dressings, batteries, and medicines are ready when needed.',
   },
   {
-    id: 'q8',
-    category: 'Injury',
-    question: 'What is the safest immediate step for a suspected broken bone?',
+    id: 'prep-2',
+    category: 'Preparedness',
+    question: 'Where is the best place to store a household first-aid kit?',
     options: [
-      'Try to straighten the limb',
-      'Keep it still and supported as found',
-      'Massage the area firmly',
-      'Apply heat immediately',
+      'Locked in a high attic cabinet',
+      'One dry, unlocked spot everyone knows',
+      'In the trunk of a rarely used car',
+      'Scattered across different rooms',
     ],
     correctIndex: 1,
-    explanation: 'Immobilize and support the injured area in the position found to avoid worsening tissue or nerve injury.',
+    explanation: 'During an emergency every second matters—everyone should be able to reach the kit quickly.',
+  },
+  {
+    id: 'prep-3',
+    category: 'Preparedness',
+    question: 'What is the very first thing to check before helping at an emergency scene?',
+    options: [
+      'Your phone battery level',
+      'Whether the scene is safe for you to approach',
+      'What time it is',
+      'Who is recording a video',
+    ],
+    correctIndex: 1,
+    explanation: 'Checking for hazards like traffic, electricity, or fire keeps you from becoming a second victim.',
+  },
+  {
+    id: 'prep-4',
+    category: 'Preparedness',
+    question: 'Why keep a printed emergency contact card inside your kit?',
+    options: [
+      'To make the kit heavier',
+      'In case your phone battery dies or has no signal',
+      'Phones never save contacts',
+      'To replace bandages',
+    ],
+    correctIndex: 1,
+    explanation: 'Paper copies of emergency numbers, address, and allergies remain readable even without power.',
+  },
+  {
+    id: 'prep-5',
+    category: 'Preparedness',
+    question: 'Which item helps prevent heat loss if someone is injured or in shock?',
+    options: ['Paper napkins', 'Emergency foil blanket', 'Cotton swab', 'Tweezers'],
+    correctIndex: 1,
+    explanation: 'An emergency foil blanket reflects body heat and weighs almost nothing in your first-aid kit.',
   },
 ];
 
