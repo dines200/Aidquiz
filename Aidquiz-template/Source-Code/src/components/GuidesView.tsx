@@ -29,6 +29,8 @@ interface Props {
   onSelectGuide: (guide: FirstAidGuide | null) => void;
   bookmarkedIds: string[];
   onToggleBookmark: (id: string) => void;
+  completedGuideIds: string[];
+  onToggleGuideCompleted: (id: string, forceValue?: boolean) => void;
 }
 
 export function GuidesView({
@@ -37,6 +39,8 @@ export function GuidesView({
   onSelectGuide,
   bookmarkedIds,
   onToggleBookmark,
+  completedGuideIds,
+  onToggleGuideCompleted,
 }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'All' | 'Saved' | GuideCategory>('All');
@@ -58,12 +62,15 @@ export function GuidesView({
     });
   }, [guides, query, category, bookmarkedIds]);
 
-  const toggleStep = (guideId: string, stepIndex: number) => {
+  const toggleStep = (guideId: string, stepIndex: number, totalSteps: number) => {
     setDoneSteps((prev) => {
       const current = prev[guideId] ?? [];
       const next = current.includes(stepIndex)
         ? current.filter((i) => i !== stepIndex)
         : [...current, stepIndex];
+      if (next.length === totalSteps) {
+        onToggleGuideCompleted(guideId, true);
+      }
       return { ...prev, [guideId]: next };
     });
   };
@@ -71,6 +78,7 @@ export function GuidesView({
   if (selectedGuide) {
     const checkedSteps = doneSteps[selectedGuide.id] ?? [];
     const totalSteps = selectedGuide.steps.length;
+    const isCompleted = completedGuideIds.includes(selectedGuide.id);
     const progressPct = totalSteps > 0 ? Math.round((checkedSteps.length / totalSteps) * 100) : 0;
     const isBookmarked = bookmarkedIds.includes(selectedGuide.id);
 
@@ -153,7 +161,7 @@ export function GuidesView({
                 <button
                   key={step.title}
                   className={`step-item interactive ${isDone ? 'done' : ''}`}
-                  onClick={() => toggleStep(selectedGuide.id, i)}
+                  onClick={() => toggleStep(selectedGuide.id, i, totalSteps)}
                 >
                   <div className={`step-num ${isDone ? 'done' : ''}`}>
                     {isDone ? <Check size={14} strokeWidth={3} /> : i + 1}
@@ -195,6 +203,15 @@ export function GuidesView({
             ))}
           </ul>
         </div>
+
+        <button
+          className={isCompleted ? 'secondary-btn' : 'primary-btn teal'}
+          onClick={() => onToggleGuideCompleted(selectedGuide.id)}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+        >
+          <CheckCircle2 size={17} />
+          {isCompleted ? 'Learned — Tap to Unmark' : 'Mark Guide as Learned'}
+        </button>
       </div>
     );
   }
@@ -250,6 +267,7 @@ export function GuidesView({
         ) : (
           filtered.map((guide) => {
             const isBookmarked = bookmarkedIds.includes(guide.id);
+            const isLearned = completedGuideIds.includes(guide.id);
             return (
               <button key={guide.id} className="guide-row" onClick={() => onSelectGuide(guide)}>
                 <div className={`quick-icon ${guide.severity}`}>
@@ -259,6 +277,9 @@ export function GuidesView({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
                     <span className="guide-row-title">{guide.title}</span>
                     <span className={`badge ${guide.severity}`}>{guide.category}</span>
+                    {isLearned && (
+                      <CheckCircle2 size={13} color="var(--teal)" aria-label="Learned" />
+                    )}
                     {isBookmarked && (
                       <Bookmark size={13} color="var(--teal)" fill="var(--teal)" aria-label="Saved" />
                     )}

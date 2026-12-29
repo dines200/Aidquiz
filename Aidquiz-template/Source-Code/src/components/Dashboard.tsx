@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   BookOpen,
   BriefcaseMedical,
+  TrendingUp,
 } from 'lucide-react';
 import type { FirstAidGuide, QuizProgress, TabId } from '../types';
 import { GuideIcon } from './GuideIcon';
@@ -38,6 +39,7 @@ const EMERGENCY_READING_GUIDANCE = [
 
 interface Props {
   guides: FirstAidGuide[];
+  completedGuideIds: string[];
   checkedCount: number;
   totalKitCount: number;
   quizProgress: QuizProgress;
@@ -45,8 +47,16 @@ interface Props {
   onNavigate: (tab: TabId) => void;
 }
 
+function getLearningLevel(overall: number): string {
+  if (overall >= 85) return 'First-Aid Ready';
+  if (overall >= 55) return 'Confident Helper';
+  if (overall >= 25) return 'Getting Ready';
+  return 'Beginner';
+}
+
 export function Dashboard({
   guides,
+  completedGuideIds,
   checkedCount,
   totalKitCount,
   quizProgress,
@@ -56,6 +66,10 @@ export function Dashboard({
   const [expandedGuideId, setExpandedGuideId] = useState<string>(guides[0]?.id ?? '');
   const quickGuides = guides.slice(0, 6);
   const kitPercent = totalKitCount > 0 ? Math.round((checkedCount / totalKitCount) * 100) : 0;
+  const guidesPercent = guides.length > 0 ? Math.round((completedGuideIds.length / guides.length) * 100) : 0;
+  const quizPercent = quizProgress.totalAttempts > 0 ? quizProgress.bestScore : 0;
+  const overallProgress = Math.round((guidesPercent + kitPercent + quizPercent) / 3);
+  const levelLabel = getLearningLevel(overallProgress);
 
   return (
     <>
@@ -213,6 +227,62 @@ export function Dashboard({
               </div>
             );
           })}
+        </div>
+      </section>
+
+      <section className="card" aria-label="Your learning progress" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="section-head" style={{ marginBottom: 0 }}>
+          <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <TrendingUp size={17} color="var(--teal)" />
+            Your Learning Progress
+          </h2>
+          <span className="badge low">{levelLabel}</span>
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Overall readiness</span>
+            <strong style={{ fontSize: 20, color: 'var(--teal)' }}>{overallProgress}%</strong>
+          </div>
+          <div className="progress-track" style={{ height: 10 }}>
+            <div className="progress-fill" style={{ width: `${overallProgress}%` }} />
+          </div>
+        </div>
+
+        <div className="progress-breakdown">
+          <button className="mini-progress" onClick={() => onNavigate('guides')}>
+            <div className="mini-progress-head">
+              <span>Guides Learned</span>
+              <strong>
+                {completedGuideIds.length}/{guides.length}
+              </strong>
+            </div>
+            <div className="progress-track" style={{ height: 6 }}>
+              <div className="progress-fill" style={{ width: `${guidesPercent}%` }} />
+            </div>
+          </button>
+
+          <button className="mini-progress" onClick={() => onNavigate('kit')}>
+            <div className="mini-progress-head">
+              <span>Kit Prepared</span>
+              <strong>
+                {checkedCount}/{totalKitCount}
+              </strong>
+            </div>
+            <div className="progress-track" style={{ height: 6 }}>
+              <div className="progress-fill" style={{ width: `${kitPercent}%` }} />
+            </div>
+          </button>
+
+          <button className="mini-progress" onClick={() => onNavigate('quiz')}>
+            <div className="mini-progress-head">
+              <span>Quiz Best Score</span>
+              <strong>{quizProgress.totalAttempts > 0 ? `${quizPercent}%` : '—'}</strong>
+            </div>
+            <div className="progress-track" style={{ height: 6 }}>
+              <div className="progress-fill" style={{ width: `${quizPercent}%` }} />
+            </div>
+          </button>
         </div>
       </section>
 

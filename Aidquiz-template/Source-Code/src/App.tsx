@@ -40,6 +40,9 @@ export function App() {
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() =>
     loadJson<string[]>('aidquiz_bookmarks', []),
   );
+  const [completedGuideIds, setCompletedGuideIds] = useState<string[]>(() =>
+    loadJson<string[]>('aidquiz_guides_completed', []),
+  );
   const [contacts, setContacts] = useState<EmergencyContact[]>(() =>
     loadJson<EmergencyContact[]>('aidquiz_contacts', []),
   );
@@ -72,6 +75,10 @@ export function App() {
   }, [bookmarkedIds]);
 
   useEffect(() => {
+    localStorage.setItem('aidquiz_guides_completed', JSON.stringify(completedGuideIds));
+  }, [completedGuideIds]);
+
+  useEffect(() => {
     localStorage.setItem('aidquiz_contacts', JSON.stringify(contacts));
   }, [contacts]);
 
@@ -92,6 +99,16 @@ export function App() {
     setBookmarkedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
+  };
+
+  const handleToggleGuideCompleted = (id: string, forceValue?: boolean) => {
+    setCompletedGuideIds((prev) => {
+      const exists = prev.includes(id);
+      const shouldAdd = forceValue !== undefined ? forceValue : !exists;
+      if (shouldAdd && !exists) return [...prev, id];
+      if (!shouldAdd && exists) return prev.filter((x) => x !== id);
+      return prev;
+    });
   };
 
   const handleToggleKitItem = (id: string) => {
@@ -192,6 +209,7 @@ export function App() {
         {activeTab === 'dashboard' && (
           <Dashboard
             guides={FIRST_AID_GUIDES}
+            completedGuideIds={completedGuideIds}
             checkedCount={checkedKitIds.length}
             totalKitCount={allKitItems.length}
             quizProgress={quizProgress}
@@ -210,6 +228,8 @@ export function App() {
             onSelectGuide={setSelectedGuide}
             bookmarkedIds={bookmarkedIds}
             onToggleBookmark={handleToggleBookmark}
+            completedGuideIds={completedGuideIds}
+            onToggleGuideCompleted={handleToggleGuideCompleted}
           />
         )}
 
