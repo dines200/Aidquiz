@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import {
+  Cross,
+  Home,
+  BookOpen,
+  Brain,
+  BriefcaseMedical,
+  Sun,
+  Moon,
+} from 'lucide-react';
+import { DEFAULT_KIT_ITEMS, FIRST_AID_GUIDES, QUIZ_QUESTIONS } from './data';
+import type { EmergencyContact, FirstAidGuide, QuizProgress, TabId } from './types';
+import { Dashboard } from './components/Dashboard';
+import { GuidesView } from './components/GuidesView';
+import { QuizView } from './components/QuizView';
+import { KitView } from './components/KitView';
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function App() {
+  // No login required — opens directly to the Dashboard.
+  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  const [selectedGuide, setSelectedGuide] = useState<FirstAidGuide | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    loadJson<'light' | 'dark'>('aidquiz_theme', 'light'),
+  );
+  const [checkedKitIds, setCheckedKitIds] = useState<string[]>(() =>
+    loadJson<string[]>('aidquiz_kit_checked', ['kit-1', 'kit-2', 'kit-5']),
+  );
+  const [contacts, setContacts] = useState<EmergencyContact[]>(() =>
+    loadJson<EmergencyContact[]>('aidquiz_contacts', []),
+  );
+  const [quizProgress, setQuizProgress] = useState<QuizProgress>(() =>
+    loadJson<QuizProgress>('aidquiz_quiz_progress', {
+      bestScore: 0,
+      totalAttempts: 0,
+      lastScore: 0,
+      lastTotal: QUIZ_QUESTIONS.length,
+    }),
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('aidquiz_theme', JSON.stringify(theme));
+  }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('aidquiz_kit_checked', JSON.stringify(checkedKitIds));
+  }, [checkedKitIds]);
+
+  useEffect(() => {
+    localStorage.setItem('aidquiz_contacts', JSON.stringify(contacts));
+  }, [contacts]);
+
+  useEffect(() => {
+    localStorage.setItem('aidquiz_quiz_progress', JSON.stringify(quizProgress));
+  }, [quizProgress]);
+
+  const handleOpenGuide = (guide: FirstAidGuide) => {
+    setSelectedGuide(guide);
+    setActiveTab('guides');
+  };
+
+  const handleToggleKitItem = (id: string) => {
+    setCheckedKitIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const handleAddContact = (contact: Omit<EmergencyContact, 'id'>) => {
+    setContacts((prev) => [...prev, { ...contact, id: `c-${Date.now()}` }]);
+  };
+
+  const handleRemoveContact = (id: string) => {
+    setContacts((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const handleQuizComplete = (score: number, total: number) => {
+    const percent = Math.round((score / total) * 100);
+    setQuizProgress((prev) => ({
+      bestScore: Math.max(prev.bestScore, percent),
+      totalAttempts: prev.totalAttempts + 1,
+      lastScore: score,
+      lastTotal: total,
+    }));
+  };
+
+  const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
+    { id: 'dashboard', label: 'Home', icon: <Home size={20} /> },
+    { id: 'guides', label: 'Guides', icon: <BookOpen size={20} /> },
+    { id: 'quiz', label: 'Quiz', icon: <Brain size={20} /> },
+    { id: 'kit', label: 'Kit', icon: <BriefcaseMedical size={20} /> },
+  ];
+
+  return (
+    <div className="app-shell">
+      <header className="top-bar">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">
+            <Cross size={20} strokeWidth={2.75} />
+          </div>
+          <div>
+            <div className="brand-title">Aidquiz</div>
+            <div className="brand-sub">First-Aid &amp; Emergency Response</div>
+          </div>
+        </div>
+        <button
+          className="icon-btn"
+          onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          aria-label="Toggle color theme"
+        >
+          {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
+      </header>
+
+      <main className="content">
+        {activeTab === 'dashboard' && (
+          <Dashboard
+            guides={FIRST_AID_GUIDES}
+            checkedCount={checkedKitIds.length}
+            totalKitCount={DEFAULT_KIT_ITEMS.length}
+            quizProgress={quizProgress}
+            onOpenGuide={handleOpenGuide}
+            onNavigate={(tab) => {
+              if (tab !== 'guides') setSelectedGuide(null);
+              setActiveTab(tab);
+            }}
+          />
+        )}
+
+        {activeTab === 'guides' && (
+          <GuidesView
+            guides={FIRST_AID_GUIDES}
+            selectedGuide={selectedGuide}
+            onSelectGuide={setSelectedGuide}
+          />
+        )}
+
+        {activeTab === 'quiz' && (
+          <QuizView
+            questions={QUIZ_QUESTIONS}
+            progress={quizProgress}
+            onComplete={handleQuizComplete}
+          />
+        )}
+
+        {activeTab === 'kit' && (
+          <KitView
+            items={DEFAULT_KIT_ITEMS}
+            checkedIds={checkedKitIds}
+            onToggleItem={handleToggleKitItem}
+            contacts={contacts}
+            onAddContact={handleAddContact}
+            onRemoveContact={handleRemoveContact}
+          />
+        )}
+      </main>
+
+      <nav className="bottom-nav" aria-label="Main navigation">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+            onClick={() => {
+              if (item.id === 'guides' && activeTab === 'guides') {
+                setSelectedGuide(null);
+              }
+              setActiveTab(item.id);
+            }}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+export default App;
