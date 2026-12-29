@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   BookOpen,
+  BriefcaseMedical,
 } from 'lucide-react';
 import type { FirstAidGuide, QuizProgress, TabId } from '../types';
 import { GuideIcon } from './GuideIcon';
@@ -67,6 +68,50 @@ export function Dashboard({
           <PhoneCall size={16} />
           112
         </a>
+      </section>
+
+      <section aria-label="Explore Aidquiz">
+        <div className="section-head">
+          <h2 className="section-title">Navigate Aidquiz</h2>
+        </div>
+        <div className="hub-grid">
+          <button className="hub-card" onClick={() => onNavigate('guides')}>
+            <div className="quick-icon high" style={{ width: 38, height: 38 }}>
+              <BookOpen size={19} />
+            </div>
+            <div>
+              <strong>Guides</strong>
+              <span>Step-by-step reading</span>
+            </div>
+          </button>
+          <button className="hub-card" onClick={() => onNavigate('kit')}>
+            <div className="quick-icon low" style={{ width: 38, height: 38 }}>
+              <BriefcaseMedical size={19} />
+            </div>
+            <div>
+              <strong>Preparing</strong>
+              <span>Kit &amp; contacts ({kitPercent}%)</span>
+            </div>
+          </button>
+          <button className="hub-card" onClick={() => onNavigate('quiz')}>
+            <div className="quick-icon medium" style={{ width: 38, height: 38 }}>
+              <Brain size={19} />
+            </div>
+            <div>
+              <strong>Quizzes</strong>
+              <span>5 MCQs per topic</span>
+            </div>
+          </button>
+          <a className="hub-card hub-sos" href="tel:112">
+            <div className="quick-icon high" style={{ width: 38, height: 38 }}>
+              <PhoneCall size={19} />
+            </div>
+            <div>
+              <strong>Call 112</strong>
+              <span>Emergency line</span>
+            </div>
+          </a>
+        </div>
       </section>
 
       <section>

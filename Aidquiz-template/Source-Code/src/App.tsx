@@ -79,6 +79,10 @@ export function App() {
     localStorage.setItem('aidquiz_quiz_progress', JSON.stringify(quizProgress));
   }, [quizProgress]);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeTab, selectedGuide]);
+
   const handleOpenGuide = (guide: FirstAidGuide) => {
     setSelectedGuide(guide);
     setActiveTab('guides');
@@ -128,6 +132,13 @@ export function App() {
     }));
   };
 
+  const pageMeta: Record<TabId, { title: string; sub: string }> = {
+    dashboard: { title: 'Aidquiz', sub: 'First-Aid & Emergency Response' },
+    guides: { title: 'Guides', sub: 'Interactive Reading & Action Steps' },
+    kit: { title: 'Preparing', sub: 'Emergency Kit & Contacts' },
+    quiz: { title: 'Quizzes', sub: 'MCQ Practice & Answer Review' },
+  };
+
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     { id: 'dashboard', label: 'Home', icon: <Home size={20} /> },
     { id: 'guides', label: 'Guides', icon: <BookOpen size={20} /> },
@@ -138,25 +149,46 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="top-bar">
-        <div className="brand">
+        <button
+          className="brand brand-btn"
+          onClick={() => {
+            setSelectedGuide(null);
+            setActiveTab('dashboard');
+          }}
+          aria-label="Go to Home Dashboard"
+        >
           <div className="brand-mark" aria-hidden="true">
             <Cross size={20} strokeWidth={2.75} />
           </div>
-          <div>
-            <div className="brand-title">Aidquiz</div>
-            <div className="brand-sub">First-Aid &amp; Emergency Response</div>
+          <div style={{ textAlign: 'left' }}>
+            <div className="brand-title">{pageMeta[activeTab].title}</div>
+            <div className="brand-sub">{pageMeta[activeTab].sub}</div>
           </div>
-        </div>
-        <button
-          className="icon-btn"
-          onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-          aria-label="Toggle color theme"
-        >
-          {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
         </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {activeTab !== 'dashboard' && (
+            <button
+              className="pill-btn"
+              onClick={() => {
+                setSelectedGuide(null);
+                setActiveTab('dashboard');
+              }}
+              aria-label="Back to Home"
+            >
+              <Home size={13} /> Home
+            </button>
+          )}
+          <button
+            className="icon-btn"
+            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            aria-label="Toggle color theme"
+          >
+            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
+        </div>
       </header>
 
-      <main className="content">
+      <main className="content page-enter" key={`${activeTab}-${selectedGuide?.id ?? 'list'}`}>
         {activeTab === 'dashboard' && (
           <Dashboard
             guides={FIRST_AID_GUIDES}
