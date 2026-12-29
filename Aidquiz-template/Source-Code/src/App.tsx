@@ -9,7 +9,7 @@ import {
   Moon,
 } from 'lucide-react';
 import { DEFAULT_KIT_ITEMS, FIRST_AID_GUIDES, QUIZ_QUESTIONS } from './data';
-import type { EmergencyContact, FirstAidGuide, QuizProgress, TabId } from './types';
+import type { EmergencyContact, FirstAidGuide, KitItem, QuizProgress, TabId } from './types';
 import { Dashboard } from './components/Dashboard';
 import { GuidesView } from './components/GuidesView';
 import { QuizView } from './components/QuizView';
@@ -31,8 +31,14 @@ export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
     loadJson<'light' | 'dark'>('aidquiz_theme', 'light'),
   );
+  const [customKitItems, setCustomKitItems] = useState<KitItem[]>(() =>
+    loadJson<KitItem[]>('aidquiz_kit_custom', []),
+  );
   const [checkedKitIds, setCheckedKitIds] = useState<string[]>(() =>
     loadJson<string[]>('aidquiz_kit_checked', ['kit-1', 'kit-2', 'kit-5']),
+  );
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() =>
+    loadJson<string[]>('aidquiz_bookmarks', []),
   );
   const [contacts, setContacts] = useState<EmergencyContact[]>(() =>
     loadJson<EmergencyContact[]>('aidquiz_contacts', []),
@@ -46,14 +52,24 @@ export function App() {
     }),
   );
 
+  const allKitItems = [...DEFAULT_KIT_ITEMS, ...customKitItems];
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('aidquiz_theme', JSON.stringify(theme));
   }, [theme]);
 
   useEffect(() => {
+    localStorage.setItem('aidquiz_kit_custom', JSON.stringify(customKitItems));
+  }, [customKitItems]);
+
+  useEffect(() => {
     localStorage.setItem('aidquiz_kit_checked', JSON.stringify(checkedKitIds));
   }, [checkedKitIds]);
+
+  useEffect(() => {
+    localStorage.setItem('aidquiz_bookmarks', JSON.stringify(bookmarkedIds));
+  }, [bookmarkedIds]);
 
   useEffect(() => {
     localStorage.setItem('aidquiz_contacts', JSON.stringify(contacts));
@@ -68,10 +84,30 @@ export function App() {
     setActiveTab('guides');
   };
 
+  const handleToggleBookmark = (id: string) => {
+    setBookmarkedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
   const handleToggleKitItem = (id: string) => {
     setCheckedKitIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
+  };
+
+  const handleAddKitItem = (name: string, note: string) => {
+    const newItem: KitItem = {
+      id: `custom-${Date.now()}`,
+      name,
+      category: 'Essentials',
+      note,
+    };
+    setCustomKitItems((prev) => [...prev, newItem]);
+  };
+
+  const handleResetKitItems = () => {
+    setCheckedKitIds([]);
   };
 
   const handleAddContact = (contact: Omit<EmergencyContact, 'id'>) => {
@@ -125,7 +161,7 @@ export function App() {
           <Dashboard
             guides={FIRST_AID_GUIDES}
             checkedCount={checkedKitIds.length}
-            totalKitCount={DEFAULT_KIT_ITEMS.length}
+            totalKitCount={allKitItems.length}
             quizProgress={quizProgress}
             onOpenGuide={handleOpenGuide}
             onNavigate={(tab) => {
@@ -140,6 +176,8 @@ export function App() {
             guides={FIRST_AID_GUIDES}
             selectedGuide={selectedGuide}
             onSelectGuide={setSelectedGuide}
+            bookmarkedIds={bookmarkedIds}
+            onToggleBookmark={handleToggleBookmark}
           />
         )}
 
@@ -153,9 +191,11 @@ export function App() {
 
         {activeTab === 'kit' && (
           <KitView
-            items={DEFAULT_KIT_ITEMS}
+            items={allKitItems}
             checkedIds={checkedKitIds}
             onToggleItem={handleToggleKitItem}
+            onAddItem={handleAddKitItem}
+            onResetItems={handleResetKitItems}
             contacts={contacts}
             onAddContact={handleAddContact}
             onRemoveContact={handleRemoveContact}

@@ -6,12 +6,17 @@ import {
   CheckCircle2,
   XCircle,
   PhoneCall,
+  Bookmark,
+  Check,
+  Sparkles,
+  Type,
 } from 'lucide-react';
 import type { FirstAidGuide, GuideCategory } from '../types';
 import { GuideIcon } from './GuideIcon';
 
-const CATEGORIES: Array<'All' | GuideCategory> = [
+const CATEGORIES: Array<'All' | 'Saved' | GuideCategory> = [
   'All',
+  'Saved',
   'Critical',
   'Injury',
   'Medical',
@@ -22,16 +27,28 @@ interface Props {
   guides: FirstAidGuide[];
   selectedGuide: FirstAidGuide | null;
   onSelectGuide: (guide: FirstAidGuide | null) => void;
+  bookmarkedIds: string[];
+  onToggleBookmark: (id: string) => void;
 }
 
-export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
+export function GuidesView({
+  guides,
+  selectedGuide,
+  onSelectGuide,
+  bookmarkedIds,
+  onToggleBookmark,
+}: Props) {
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<'All' | GuideCategory>('All');
+  const [category, setCategory] = useState<'All' | 'Saved' | GuideCategory>('All');
+  const [largeText, setLargeText] = useState(false);
+  const [doneSteps, setDoneSteps] = useState<Record<string, number[]>>({});
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return guides.filter((g) => {
-      const matchesCat = category === 'All' || g.category === category;
+      const matchesCat =
+        category === 'All' ||
+        (category === 'Saved' ? bookmarkedIds.includes(g.id) : g.category === category);
       const matchesQ =
         !q ||
         g.title.toLowerCase().includes(q) ||
@@ -39,23 +56,57 @@ export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
         g.category.toLowerCase().includes(q);
       return matchesCat && matchesQ;
     });
-  }, [guides, query, category]);
+  }, [guides, query, category, bookmarkedIds]);
+
+  const toggleStep = (guideId: string, stepIndex: number) => {
+    setDoneSteps((prev) => {
+      const current = prev[guideId] ?? [];
+      const next = current.includes(stepIndex)
+        ? current.filter((i) => i !== stepIndex)
+        : [...current, stepIndex];
+      return { ...prev, [guideId]: next };
+    });
+  };
 
   if (selectedGuide) {
+    const checkedSteps = doneSteps[selectedGuide.id] ?? [];
+    const totalSteps = selectedGuide.steps.length;
+    const progressPct = totalSteps > 0 ? Math.round((checkedSteps.length / totalSteps) * 100) : 0;
+    const isBookmarked = bookmarkedIds.includes(selectedGuide.id);
+
     return (
-      <>
-        <button className="back-btn" onClick={() => onSelectGuide(null)}>
-          <ArrowLeft size={16} /> Back to Guides
-        </button>
+      <div className={largeText ? 'reader-large' : ''} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <button className="back-btn" onClick={() => onSelectGuide(null)}>
+            <ArrowLeft size={16} /> Back to Guides
+          </button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              className={`pill-btn ${largeText ? 'active' : ''}`}
+              onClick={() => setLargeText((v) => !v)}
+              aria-label="Toggle larger reading text"
+            >
+              <Type size={14} /> {largeText ? 'Normal' : 'Larger'}
+            </button>
+            <button
+              className={`pill-btn ${isBookmarked ? 'saved' : ''}`}
+              onClick={() => onToggleBookmark(selectedGuide.id)}
+              aria-label={isBookmarked ? 'Remove bookmark' : 'Save guide'}
+            >
+              <Bookmark size={14} fill={isBookmarked ? 'currentColor' : 'none'} />
+              {isBookmarked ? 'Saved' : 'Save'}
+            </button>
+          </div>
+        </div>
 
         <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <div className={`quick-icon ${selectedGuide.severity}`} style={{ width: 48, height: 48 }}>
-            <GuideIcon name={selectedGuide.icon} size={24} />
+          <div className={`quick-icon ${selectedGuide.severity}`} style={{ width: 50, height: 50 }}>
+            <GuideIcon name={selectedGuide.icon} size={25} />
           </div>
           <div style={{ flex: 1 }}>
             <span className={`badge ${selectedGuide.severity}`}>{selectedGuide.category}</span>
-            <h2 style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }}>{selectedGuide.title}</h2>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.4 }}>
+            <h2 style={{ fontSize: 19, fontWeight: 800, marginTop: 4 }}>{selectedGuide.title}</h2>
+            <p className="reader-body" style={{ color: 'var(--text-muted)', marginTop: 3 }}>
               {selectedGuide.summary}
             </p>
           </div>
@@ -63,7 +114,7 @@ export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
 
         <div className="alert-box">
           <strong>When to call emergency services</strong>
-          {selectedGuide.callEmergencyWhen}
+          <span className="reader-body">{selectedGuide.callEmergencyWhen}</span>
           <a
             href="tel:112"
             style={{
@@ -80,20 +131,40 @@ export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
           </a>
         </div>
 
-        <section>
-          <h3 className="section-title" style={{ marginBottom: 10 }}>
-            Step-by-Step Action Response
-          </h3>
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h3 className="section-title">Interactive Steps</h3>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--teal)' }}>
+              {checkedSteps.length} / {totalSteps} done
+            </span>
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+          </div>
+          <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            {progressPct === 100
+              ? 'Great job — all steps reviewed! Keep monitoring until help arrives.'
+              : 'Tap each step as you read or complete it to stay calm and focused.'}
+          </p>
           <div className="step-list">
-            {selectedGuide.steps.map((step, i) => (
-              <div key={step.title} className="step-item">
-                <div className="step-num">{i + 1}</div>
-                <div>
-                  <h4>{step.title}</h4>
-                  <p>{step.detail}</p>
-                </div>
-              </div>
-            ))}
+            {selectedGuide.steps.map((step, i) => {
+              const isDone = checkedSteps.includes(i);
+              return (
+                <button
+                  key={step.title}
+                  className={`step-item interactive ${isDone ? 'done' : ''}`}
+                  onClick={() => toggleStep(selectedGuide.id, i)}
+                >
+                  <div className={`step-num ${isDone ? 'done' : ''}`}>
+                    {isDone ? <Check size={14} strokeWidth={3} /> : i + 1}
+                  </div>
+                  <div style={{ textAlign: 'left', flex: 1 }}>
+                    <h4 className={largeText ? 'reader-title-lg' : ''}>{step.title}</h4>
+                    <p className="reader-body">{step.detail}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -104,7 +175,7 @@ export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
           >
             <CheckCircle2 size={16} color="var(--teal)" /> Do
           </h3>
-          <ul className="do-dont-list">
+          <ul className="do-dont-list reader-body">
             {selectedGuide.dos.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -118,13 +189,13 @@ export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
           >
             <XCircle size={16} color="var(--red)" /> Don&apos;t
           </h3>
-          <ul className="do-dont-list">
+          <ul className="do-dont-list reader-body">
             {selectedGuide.donts.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
         </div>
-      </>
+      </div>
     );
   }
 
@@ -135,8 +206,16 @@ export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
           First-Aid Guides
         </h2>
         <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-          Offline-ready step-by-step safety &amp; action response guides.
+          Friendly, offline-ready reading guides for calm emergency action.
         </p>
+      </div>
+
+      <div className="friendly-banner">
+        <Sparkles size={18} color="var(--teal)" style={{ flexShrink: 0 }} />
+        <span>
+          Tap any guide to open <strong>interactive step-by-step reading</strong> with larger text
+          and progress tracking.
+        </span>
       </div>
 
       <div className="search-box">
@@ -156,7 +235,7 @@ export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
             className={`chip ${category === cat ? 'active' : ''}`}
             onClick={() => setCategory(cat)}
           >
-            {cat}
+            {cat === 'Saved' ? `Saved (${bookmarkedIds.length})` : cat}
           </button>
         ))}
       </div>
@@ -164,24 +243,32 @@ export function GuidesView({ guides, selectedGuide, onSelectGuide }: Props) {
       <div className="guide-list">
         {filtered.length === 0 ? (
           <div className="card" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-            No guides match &ldquo;{query}&rdquo;.
+            {category === 'Saved'
+              ? 'No saved guides yet. Tap Save inside any guide to keep it handy here.'
+              : `No guides match “${query}”.`}
           </div>
         ) : (
-          filtered.map((guide) => (
-            <button key={guide.id} className="guide-row" onClick={() => onSelectGuide(guide)}>
-              <div className={`quick-icon ${guide.severity}`}>
-                <GuideIcon name={guide.icon} size={20} />
-              </div>
-              <div className="guide-row-body">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                  <span className="guide-row-title">{guide.title}</span>
-                  <span className={`badge ${guide.severity}`}>{guide.category}</span>
+          filtered.map((guide) => {
+            const isBookmarked = bookmarkedIds.includes(guide.id);
+            return (
+              <button key={guide.id} className="guide-row" onClick={() => onSelectGuide(guide)}>
+                <div className={`quick-icon ${guide.severity}`}>
+                  <GuideIcon name={guide.icon} size={20} />
                 </div>
-                <p className="guide-row-desc">{guide.summary}</p>
-              </div>
-              <ChevronRight size={18} color="var(--text-muted)" />
-            </button>
-          ))
+                <div className="guide-row-body">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                    <span className="guide-row-title">{guide.title}</span>
+                    <span className={`badge ${guide.severity}`}>{guide.category}</span>
+                    {isBookmarked && (
+                      <Bookmark size={13} color="var(--teal)" fill="var(--teal)" aria-label="Saved" />
+                    )}
+                  </div>
+                  <p className="guide-row-desc">{guide.summary}</p>
+                </div>
+                <ChevronRight size={18} color="var(--text-muted)" />
+              </button>
+            );
+          })
         )}
       </div>
     </>
