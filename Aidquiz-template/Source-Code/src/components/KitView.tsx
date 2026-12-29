@@ -42,10 +42,10 @@ export function KitView({
     <>
       <div>
         <h2 style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em' }}>
-          Emergency Kit &amp; Contacts
+          Preparing &amp; Emergency Kit
         </h2>
         <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-          Saved offline on this device—no account needed.
+          Build your readiness checklist and contacts—saved offline on this device.
         </p>
       </div>
 

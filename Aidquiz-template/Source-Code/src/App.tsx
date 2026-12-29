@@ -95,8 +95,8 @@ export function App() {
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     { id: 'dashboard', label: 'Home', icon: <Home size={20} /> },
     { id: 'guides', label: 'Guides', icon: <BookOpen size={20} /> },
-    { id: 'quiz', label: 'Quiz', icon: <Brain size={20} /> },
-    { id: 'kit', label: 'Kit', icon: <BriefcaseMedical size={20} /> },
+    { id: 'kit', label: 'Preparing', icon: <BriefcaseMedical size={20} /> },
+    { id: 'quiz', label: 'Quizzes', icon: <Brain size={20} /> },
   ];
 
   return (

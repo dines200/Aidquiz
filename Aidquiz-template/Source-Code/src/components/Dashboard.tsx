@@ -175,7 +175,7 @@ export function Dashboard({
         <button className="stat-card" onClick={() => onNavigate('kit')}>
           <span className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <CheckCircle2 size={13} color="var(--teal)" />
-            Kit Ready
+            Preparing
           </span>
           <span className="stat-value">{kitPercent}%</span>
           <div className="progress-track">
@@ -189,7 +189,7 @@ export function Dashboard({
         <button className="stat-card" onClick={() => onNavigate('quiz')}>
           <span className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <Brain size={13} color="var(--amber)" />
-            Quiz Best
+            Quizzes Best
           </span>
           <span className="stat-value">
             {quizProgress.totalAttempts > 0 ? `${quizProgress.bestScore}%` : '—'}
